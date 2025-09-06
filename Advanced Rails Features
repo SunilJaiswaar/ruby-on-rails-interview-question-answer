@@ -1,0 +1,1117 @@
+81.Explain the Rails internationalization API (I18n).
+
+🌍 Rails Internationalization (I18n) API
+
+Definition:
+Rails provides the I18n (Internationalization) API to help applications support multiple languages and local formats (dates, numbers, currencies, etc.) without changing the core code.
+
+🔑 Key Concepts
+
+Internationalization (I18n)
+Preparing your app to support different languages and cultures.
+Example: Instead of hardcoding "Hello", you use t('greeting.hello').
+
+Localization (L10n)
+Adapting content to a specific locale (like formatting dates, numbers, currencies, etc.).
+Example: Date in US format → 09/06/2025, in France → 06/09/2025.
+
+⚙️ How It Works in Rails
+1. Locale Files
+
+Rails uses YAML files (.yml) to store translations.
+
+Example (config/locales/en.yml):
+
+en:
+  greeting:
+    hello: "Hello"
+    welcome: "Welcome, %{name}!"
+
+
+French translation (config/locales/fr.yml):
+
+fr:
+  greeting:
+    hello: "Bonjour"
+    welcome: "Bienvenue, %{name}!"
+
+2. Using Translations in Views/Controllers
+<!-- In a view -->
+<h1><%= t('greeting.hello') %></h1>
+<p><%= t('greeting.welcome', name: @user.name) %></p>
+
+
+If the current locale is :fr, it will render:
+
+Bonjour
+Bienvenue, Sunil!
+
+3. Setting Locale
+
+By default, Rails uses I18n.default_locale = :en.
+
+You can set it per request in application_controller.rb:
+
+before_action :set_locale
+
+def set_locale
+  I18n.locale = params[:locale] || I18n.default_locale
+end
+
+
+And add locale param in URLs:
+
+<%= link_to "Français", url_for(locale: :fr) %>
+<%= link_to "English", url_for(locale: :en) %>
+
+4. Localizing Dates, Times, and Numbers
+
+Rails provides helpers like l (localize):
+
+<p><%= l(Date.today) %></p>
+<p><%= l(Time.now, format: :long) %></p>
+
+
+Locale file can define formats:
+
+en:
+  date:
+    formats:
+      long: "%B %d, %Y"
+fr:
+  date:
+    formats:
+      long: "%d %B %Y"
+
+5. Pluralization
+
+Rails supports pluralization rules per language.
+
+Example:
+
+en:
+  notifications:
+    one: "You have 1 notification"
+    other: "You have %{count} notifications"
+
+
+Usage:
+
+<p><%= t('notifications', count: 5) %></p>
+
+
+➡️ Output: "You have 5 notifications"
+
+✅ Summary
+
+I18n API = support for multiple languages/locales.
+
+Uses YAML translation files under config/locales/.
+
+Helpers: t() for translations, l() for localization.
+
+Supports pluralization, interpolation, and date/number formatting.
+
+Locale can be switched dynamically via params[:locale].
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+82.How do you implement real-time features in Rails (e.g., ActionCable)?
+
+⚡ Real-Time Features in Rails with ActionCable
+📖 Definition
+
+ActionCable is a built-in framework in Rails that allows you to add real-time WebSocket communication to your app.
+It lets you build features like chat, live notifications, stock updates, etc., without needing external tools.
+
+🔍 Simple Explanation
+
+Normally, websites use HTTP requests, which are one-way (client asks, server responds).
+But real-time apps need a constant connection between client and server.
+
+WebSockets keep an open connection.
+
+ActionCable in Rails makes using WebSockets simple by integrating with Rails models, controllers, and ActiveJob.
+
+🛠 Example – Real-Time Chat with ActionCable
+1. Generate a Channel
+rails generate channel Chat
+
+
+This creates:
+
+app/channels/chat_channel.rb
+
+app/javascript/channels/chat_channel.js
+
+2. Define the Channel (Server-Side)
+
+app/channels/chat_channel.rb
+
+class ChatChannel < ApplicationCable::Channel
+  def subscribed
+    stream_from "chat_channel"
+  end
+
+  def unsubscribed
+    # Cleanup when user leaves
+  end
+
+  def speak(data)
+    Message.create!(content: data['message'])
+    ActionCable.server.broadcast("chat_channel", message: data['message'])
+  end
+end
+
+3. Client-Side JavaScript (Frontend)
+
+app/javascript/channels/chat_channel.js
+
+import consumer from "./consumer"
+
+consumer.subscriptions.create("ChatChannel", {
+  connected() {
+    console.log("Connected to ChatChannel")
+  },
+
+  received(data) {
+    const messages = document.getElementById("messages")
+    messages.insertAdjacentHTML("beforeend", `<p>${data.message}</p>`)
+  },
+
+  speak(message) {
+    this.perform("speak", { message: message })
+  }
+})
+
+4. Trigger a Message
+
+In a view:
+
+<div id="messages"></div>
+<input type="text" id="chat-input" placeholder="Type a message..." />
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const chat = consumer.subscriptions.subscriptions[0]
+
+    document.getElementById("chat-input").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        chat.perform("speak", { message: e.target.value })
+        e.target.value = ""
+      }
+    })
+  })
+</script>
+
+
+✅ Now, when one user types a message, all connected users see it instantly.
+
+🔧 Other Real-Time Use Cases with ActionCable
+
+Live notifications (e.g., "You got a new follower")
+
+Real-time dashboards (stock prices, analytics)
+
+Multiplayer games
+
+Collaborative editing (like Google Docs)
+
+🎯 Interview Tip
+
+If asked in an interview:
+
+Start by explaining that ActionCable integrates WebSockets into Rails.
+
+Mention key parts: channels, subscriptions, broadcasting.
+
+Give a use case (chat, notifications, live updates).
+
+Bonus: Mention that background jobs (Sidekiq/ActiveJob) are often used with ActionCable to handle heavy processing.
+
+✅ Summary:
+
+ActionCable = Real-time communication in Rails using WebSockets
+
+Channel = like a controller for WebSockets
+
+Client subscribes → Server broadcasts → All clients update instantly
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+83.What is the role of Active Job in Rails?
+
+Role of Active Job in Rails
+📖 Definition
+
+Active Job is a built-in framework in Rails that provides a standard interface for declaring and running background jobs.
+
+It lets you move time-consuming tasks (like sending emails, processing images, or API calls) out of the main request cycle, improving performance and user experience.
+
+🔍 Simple Explanation
+
+Imagine a user signs up, and you need to:
+
+Save the user ✅
+
+Send a welcome email 📧
+
+If you send the email immediately, the user waits longer for the page to load.
+
+👉 With Active Job, you put the email task in a background job queue, and a background worker (like Sidekiq, Resque, Delayed Job) will handle it later.
+
+Rails provides a unified API so you can switch job backends without changing your code.
+
+🛠 Example – Sending Email with Active Job
+1. Generate a Job
+rails generate job SendWelcomeEmail
+
+
+This creates: app/jobs/send_welcome_email_job.rb
+
+class SendWelcomeEmailJob < ApplicationJob
+  queue_as :default
+
+  def perform(user)
+    UserMailer.welcome_email(user).deliver_now
+  end
+end
+
+2. Enqueue the Job in Controller
+class UsersController < ApplicationController
+  def create
+    @user = User.new(user_params)
+    if @user.save
+      SendWelcomeEmailJob.perform_later(@user) # 👈 runs in background
+      redirect_to @user, notice: "Signed up successfully!"
+    else
+      render :new
+    end
+  end
+end
+
+3. Configuring Backend (e.g., Sidekiq)
+
+In config/application.rb:
+
+config.active_job.queue_adapter = :sidekiq
+
+
+Now jobs run using Sidekiq in the background.
+
+⚡ Common Use Cases of Active Job
+
+Sending emails
+
+Sending SMS or push notifications
+
+Processing images/videos
+
+Data imports/exports
+
+API calls to third-party services
+
+Cleaning up old data
+
+🎯 Interview Tip
+
+If asked in an interview:
+
+Start with: “Active Job is Rails’ framework for background jobs, providing a unified API across different backends like Sidekiq or Resque.”
+
+Mention use cases (emails, file processing, notifications).
+
+Differentiate perform_now vs perform_later.
+
+Bonus: Highlight that Active Job supports retries and error handling.
+
+✅ Summary:
+
+Active Job = handles background jobs in Rails.
+
+Improves performance by moving heavy tasks out of requests.
+
+Works with multiple backends (Sidekiq, Resque, Delayed Job).
+
+Use perform_later for async execution, perform_now for immediate execution.
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+84.Explain how multi-tenancy works in Rails.
+
+Multi-Tenancy in Rails
+📖 Definition
+
+Multi-tenancy means designing a single Rails application to serve multiple clients (tenants) — each with isolated data, but using the same codebase.
+
+👉 Example: A SaaS CRM (like propertycrm.in) where each company (Trimurti, Adroit, etc.) has its own data but shares the same app.
+
+🔍 Approaches to Multi-Tenancy in Rails
+1. Single Database, Shared Schema (Row-based separation)
+
+All tenants’ data is stored in the same tables.
+
+Every record has a tenant_id (or account_id) column.
+
+Access is scoped by tenant_id.
+
+Example:
+
+class Property < ApplicationRecord
+  belongs_to :account
+  default_scope { where(account_id: Current.account.id) }
+end
+
+
+👉 Pros: Simple to manage, easy migrations.
+👉 Cons: Security risk if scoping is missed (leak between tenants).
+
+2. Single Database, Separate Schemas (Schema per tenant)
+
+Each tenant has its own schema (Postgres only).
+
+Example: trimurti.properties, adroit.properties.
+
+Use gems like apartment or acts_as_tenant.
+
+👉 Pros: Stronger isolation, easier tenant-specific backups.
+👉 Cons: Complex migrations (need to run per schema).
+
+3. Separate Database per Tenant
+
+Each tenant has its own database.
+
+Rails connects dynamically based on tenant.
+
+Example:
+
+class Tenant < ApplicationRecord
+  def connect
+    ActiveRecord::Base.establish_connection(
+      adapter: "postgresql",
+      database: "tenant_#{id}"
+    )
+  end
+end
+
+
+👉 Pros: Best isolation, scalability.
+👉 Cons: Expensive (resources, maintenance).
+
+🛠 Example – Subdomain-Based Multi-Tenancy
+
+Routes
+
+constraints subdomain: /.+/ do
+  resources :properties
+end
+
+
+ApplicationController
+
+class ApplicationController < ActionController::Base
+  before_action :set_current_account
+
+  def set_current_account
+    @current_account = Account.find_by!(subdomain: request.subdomain)
+    Current.account = @current_account
+  end
+end
+
+
+Scoped Models
+
+class Property < ApplicationRecord
+  belongs_to :account
+  default_scope { where(account_id: Current.account.id) }
+end
+
+
+✅ Now, visiting trimurti.propertycrm.in shows only Trimurti’s properties.
+
+🔧 Popular Gems for Multi-Tenancy
+
+apartment → schema-based multi-tenancy
+
+acts_as_tenant → tenant scoping with shared schema
+
+Milestone gem → handles database switching
+
+🎯 Interview Tip
+
+If asked:
+
+Start with: “Multi-tenancy allows serving multiple customers with a single app while keeping data isolated.”
+
+Mention the three approaches: shared schema, separate schema, separate DB.
+
+Give a real-world SaaS example (CRM, Shopify, etc.).
+
+Bonus: Talk about trade-offs (security vs. complexity vs. cost).
+
+✅ Summary
+
+Multi-tenancy = one Rails app, many customers, isolated data.
+
+3 patterns: shared schema, schema per tenant, database per tenant.
+
+Common implementation: subdomain-based tenant resolution.
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+85.How do you generate PDFs in Rails?
+
+📝 Generating PDFs in Rails
+📖 Definition
+
+Generating PDFs in Rails means programmatically creating PDF documents from your application data, often for downloads or email attachments.
+
+Rails doesn’t have built-in PDF generation, so we use gems like wicked_pdf, Prawn, or PDFKit.
+
+🔍 Common Approaches
+1. Using Prawn (Ruby PDF Library)
+
+Pure Ruby solution (no external dependencies).
+
+Great for generating PDFs from scratch.
+
+Example:
+
+# Gemfile
+gem 'prawn'
+
+
+Generate a PDF:
+
+require 'prawn'
+
+Prawn::Document.generate("hello.pdf") do
+  text "Hello, Rails!"
+  move_down 20
+  text "This is a PDF generated using Prawn."
+end
+
+
+In Rails controller:
+
+def show_invoice
+  @invoice = Invoice.find(params[:id])
+  pdf = Prawn::Document.new
+  pdf.text "Invoice ##{@invoice.id}"
+  pdf.text "Customer: #{@invoice.customer_name}"
+  send_data pdf.render, filename: "invoice.pdf", type: "application/pdf"
+end
+
+2. Using WickedPDF (HTML → PDF)
+
+Converts HTML views to PDFs using wkhtmltopdf.
+
+Good when you want styled PDFs like your web pages.
+
+Setup:
+
+# Gemfile
+gem 'wicked_pdf'
+gem 'wkhtmltopdf-binary'
+
+
+Generate PDF in controller:
+
+def show
+  @invoice = Invoice.find(params[:id])
+  respond_to do |format|
+    format.html
+    format.pdf do
+      render pdf: "invoice_#{@invoice.id}", template: "invoices/show.html.erb", layout: 'pdf.html'
+    end
+  end
+end
+
+
+In routes:
+
+resources :invoices do
+  member do
+    get :show, defaults: { format: :pdf }
+  end
+end
+
+3. PDFKit (Another HTML → PDF solution)
+
+Similar to WickedPDF, converts HTML templates to PDF.
+
+Uses wkhtmltopdf under the hood.
+
+🔧 Tips for Generating PDFs
+
+Use HTML → PDF (WickedPDF/PDFKit) when you want styled templates.
+
+Use Prawn when you want precise control over PDF layout.
+
+Keep large PDFs in background jobs (Active Job + Sidekiq) to avoid blocking requests.
+
+For emails, attach PDFs using mail.attachments['invoice.pdf'] = pdf.render.
+
+🎯 Interview Tip
+
+Mention both Prawn (programmatic PDFs) and WickedPDF (HTML → PDF).
+
+Explain why one would be chosen over the other (control vs. styling).
+
+Bonus: Talk about background job processing for large PDFs to improve performance.
+
+✅ Summary:
+
+Rails can generate PDFs using Prawn, WickedPDF, PDFKit.
+
+Prawn = build PDFs from Ruby code.
+
+WickedPDF = convert HTML views to PDFs.
+
+PDF generation often combined with background jobs for heavy tasks.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+86.How do you implement file uploading in Rails?
+
+📌 File Uploading in Rails
+📖 Definition
+
+File uploading in Rails means allowing users to send files (images, PDFs, CSVs, etc.) to your application, which can then be stored locally or in cloud storage like AWS S3.
+
+Rails provides built-in support via Active Storage, and older solutions include CarrierWave or Paperclip (deprecated).
+
+1. Using Active Storage (Rails 5.2+)
+Step 1: Install Active Storage
+rails active_storage:install
+rails db:migrate
+
+
+This creates tables:
+
+active_storage_blobs
+
+active_storage_attachments
+
+Step 2: Attach File to Model
+class User < ApplicationRecord
+  has_one_attached :avatar         # Single file
+  has_many_attached :documents     # Multiple files
+end
+
+Step 3: Add File Field in Form
+<%= form_with model: @user, local: true do |f| %>
+  <%= f.label :avatar %>
+  <%= f.file_field :avatar %>
+
+  <%= f.label :documents %>
+  <%= f.file_field :documents, multiple: true %>
+
+  <%= f.submit %>
+<% end %>
+
+Step 4: Permit Parameters in Controller
+def user_params
+  params.require(:user).permit(:name, :email, :avatar, documents: [])
+end
+
+Step 5: Display Uploaded Files
+<% if @user.avatar.attached? %>
+  <%= image_tag @user.avatar %>
+<% end %>
+
+<% @user.documents.each do |doc| %>
+  <%= link_to doc.filename, url_for(doc) %>
+<% end %>
+
+Step 6: Optional Cloud Storage
+
+Configure storage.yml to store files in AWS S3, Google Cloud, or Azure:
+
+amazon:
+  service: S3
+  access_key_id: <%= ENV['AWS_ACCESS_KEY'] %>
+  secret_access_key: <%= ENV['AWS_SECRET_KEY'] %>
+  region: 'ap-southeast-1'
+  bucket: 'my_bucket_name'
+
+
+And in config/environments/production.rb:
+
+config.active_storage.service = :amazon
+
+2. Older Solutions (Optional Knowledge for Interviews)
+
+CarrierWave → Gem for file uploads, supports local + S3.
+
+Paperclip → Deprecated but widely used in legacy apps.
+
+🔧 Best Practices
+
+Validate file type and size:
+
+validates :avatar, content_type: ["image/png", "image/jpg", "image/jpeg"],
+                   size: { less_than: 5.megabytes }
+
+
+Store sensitive files privately in cloud storage.
+
+Use background jobs for processing large files (image resizing, PDF generation).
+
+🎯 Interview Tip
+
+Mention Active Storage as the modern Rails solution.
+
+Highlight single vs multiple attachments and cloud storage support.
+
+Bonus: Talk about validations and background processing for large files.
+
+✅ Summary:
+
+Active Storage is Rails’ built-in file upload framework.
+
+Attach files with has_one_attached or has_many_attached.
+
+Forms use file_field to upload files.
+
+Supports local disk and cloud storage.
+
+Good practice: validate, use background jobs for heavy files.
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+87.What is Rack, and how does Rails interact with it?
+
+⚡ Rack in Rails
+📖 Definition
+
+Rack is a Ruby interface for web servers. It provides a standard way for Ruby frameworks (like Rails, Sinatra) to communicate with web servers such as Puma, Unicorn, or WEBrick.
+
+It acts as a middleware layer between the server and your Rails app.
+
+Every request and response in Rails goes through Rack.
+
+🔍 Simple Explanation
+
+Think of Rack as a translator:
+
+Web Server (Puma) <--> Rack <--> Rails
+
+
+Web servers handle HTTP requests.
+
+Rack provides a uniform interface so Rails can process any request in a standard way.
+
+Rack allows middleware stacking (logging, authentication, caching, etc.) without changing Rails code.
+
+🛠 How Rails Uses Rack
+1. Rails Stack
+
+When a request hits your Rails app:
+
+Web server (Puma/Unicorn) receives HTTP request.
+
+Passes it to Rack.
+
+Rack runs the middleware stack:
+
+Logging
+
+Session management
+
+Cookies
+
+CSRF protection
+
+Rails router receives the request.
+
+Rails controller handles the request and returns a response.
+
+Response goes back through Rack to the web server and then to the client.
+
+2. Middleware Example
+
+Rails comes with built-in Rack middleware like:
+
+Rack::Runtime → measures request time
+
+Rack::MethodOverride → allows PUT/DELETE via POST
+
+ActionDispatch::Cookies → handles cookies
+
+ActionDispatch::Session::CookieStore → session storage
+
+You can also add custom middleware:
+
+class MyMiddleware
+  def initialize(app)
+    @app = app
+  end
+
+  def call(env)
+    puts "Request received at #{Time.now}"
+    @app.call(env) # passes request to next middleware or Rails
+  end
+end
+
+# config/application.rb
+config.middleware.use MyMiddleware
+
+🎯 Interview Tip
+
+Start with: “Rack is a Ruby webserver interface that Rails uses to standardize request and response handling.”
+
+Mention middleware stack and give an example like logging or sessions.
+
+Bonus: Show knowledge of custom middleware — that impresses interviewers.
+
+✅ Summary
+
+Rack = Ruby standard interface for HTTP requests/responses.
+
+Rails uses Rack to communicate with servers and manage middleware.
+
+Every request → Rack → Rails → Rack → Server → Client.
+
+Middleware can be built-in (sessions, cookies) or custom.
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+88.How do you monitor a Rails application in production?
+
+📌 Monitoring a Rails Application
+📖 Definition
+
+Monitoring is the process of tracking the health, performance, and errors of a Rails application in production so you can detect issues early and improve uptime.
+
+🔍 Key Areas to Monitor
+
+Application Performance
+
+Response times, throughput, slow endpoints.
+
+Tools: New Relic, Scout, AppSignal, Datadog
+
+Error Tracking
+
+Capture exceptions and stack traces.
+
+Tools: Sentry, Rollbar, Bugsnag
+
+Server and Infrastructure Metrics
+
+CPU, memory, disk, database connections.
+
+Tools: Prometheus + Grafana, Cloud provider dashboards
+
+Database Performance
+
+Slow queries, deadlocks, N+1 queries.
+
+Tools: PgHero, Skylight
+
+Background Jobs
+
+Monitor job queues, failures, retries.
+
+Tools: Sidekiq Web UI, ActiveJob dashboards
+
+Logging and Audit Trails
+
+Centralized logs help debug production issues.
+
+Tools: Logstash, ELK stack, Papertrail, Loggly
+
+🛠 Rails-Specific Monitoring
+1. Add Error Tracking (e.g., Sentry)
+# Gemfile
+gem 'sentry-raven'
+
+# config/initializers/sentry.rb
+Raven.configure do |config|
+  config.dsn = ENV['SENTRY_DSN']
+end
+
+
+Now all exceptions in production are reported to Sentry automatically.
+
+2. Performance Monitoring
+
+Use rack-mini-profiler in staging or New Relic in production.
+
+Identify slow database queries or endpoints.
+
+3. Background Job Monitoring
+
+For Sidekiq:
+
+# Mount Sidekiq Web UI in routes
+require 'sidekiq/web'
+mount Sidekiq::Web => '/sidekiq'
+
+
+Check retries, failed jobs, and queue backlog.
+
+4. Logging
+
+Rails produces production logs (log/production.log).
+
+Use log rotation and central logging solutions to avoid disk overflow.
+
+5. Health Checks
+
+Add a simple /health endpoint returning 200 OK.
+
+Useful for load balancers and uptime monitoring.
+
+🎯 Interview Tip
+
+Show you understand full-stack monitoring: app performance, errors, jobs, DB, infrastructure.
+
+Mention tools you’ve used (Sentry, New Relic, Sidekiq UI, PgHero).
+
+Bonus: Talk about proactive monitoring — alerts for high latency or failed jobs.
+
+✅ Summary
+
+Monitoring = tracking performance, errors, and system health in production.
+
+Key areas: app performance, errors, DB, background jobs, logs.
+
+Tools: New Relic, Sentry, Sidekiq Web UI, PgHero, Grafana/Prometheus.
+
+Rails makes it easy to integrate monitoring with gems and dashboards.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+89.How do you create APIs in Rails (using Rails API mode)?
+
+🌐 Creating APIs in Rails (API Mode)
+📖 Definition
+
+API mode in Rails is a lightweight configuration that lets you build JSON-only Rails applications without views, assets, or frontend boilerplate.
+
+Useful when your Rails app only serves data to frontend frameworks (React, Angular, Vue) or mobile apps.
+
+🔍 How Rails API Mode Works
+
+No views, helpers, or asset pipeline by default.
+
+Controllers inherit from ActionController::API instead of ActionController::Base.
+
+Middleware stack is smaller → faster performance.
+
+JSON is the default response format.
+
+🛠 Step 1: Create a New API-Only App
+rails new my_api --api -d postgresql
+
+
+--api → generates API-only app.
+
+-d postgresql → optional, sets PostgreSQL as the database.
+
+🛠 Step 2: Generate a Resource
+
+Example: Posts API
+
+rails g scaffold Post title:string body:text
+rails db:migrate
+
+
+Scaffold generates model, controller, routes, but in API mode the controller inherits from ActionController::API.
+
+🛠 Step 3: Example Controller
+class PostsController < ApplicationController
+  before_action :set_post, only: [:show, :update, :destroy]
+
+  # GET /posts
+  def index
+    @posts = Post.all
+    render json: @posts
+  end
+
+  # GET /posts/:id
+  def show
+    render json: @post
+  end
+
+  # POST /posts
+  def create
+    @post = Post.new(post_params)
+    if @post.save
+      render json: @post, status: :created
+    else
+      render json: @post.errors, status: :unprocessable_entity
+    end
+  end
+
+  # PATCH/PUT /posts/:id
+  def update
+    if @post.update(post_params)
+      render json: @post
+    else
+      render json: @post.errors, status: :unprocessable_entity
+    end
+  end
+
+  # DELETE /posts/:id
+  def destroy
+    @post.destroy
+    head :no_content
+  end
+
+  private
+
+  def set_post
+    @post = Post.find(params[:id])
+  end
+
+  def post_params
+    params.require(:post).permit(:title, :body)
+  end
+end
+
+🛠 Step 4: Routes
+
+config/routes.rb
+
+Rails.application.routes.draw do
+  resources :posts
+end
+
+🛠 Step 5: Test Your API
+
+Using curl or Postman:
+
+# List posts
+curl http://localhost:3000/posts
+
+# Create post
+curl -X POST http://localhost:3000/posts \
+     -H "Content-Type: application/json" \
+     -d '{"post": {"title": "Hello", "body": "World"}}'
+
+🔧 Additional API Features in Rails
+
+Serialization: Use ActiveModel::Serializers or Fast JSON API for structured JSON responses.
+
+Authentication: Use Devise + JWT or API tokens for secure endpoints.
+
+Versioning: Namespaced routes like /api/v1/posts.
+
+Error Handling: Standardize JSON error responses.
+
+🎯 Interview Tip
+
+Start by saying: “Rails API mode creates a lightweight Rails app focused on JSON responses and API endpoints.”
+
+Mention key differences from full Rails: no views, smaller middleware, ActionController::API.
+
+Bonus: Talk about serialization, versioning, and JWT authentication.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+90.Explain how to use Rails Engines to modularize an application.
+
+⚙️ Rails Engines
+📖 Definition
+
+A Rails Engine is like a mini Rails application that can be mounted inside another Rails app.
+
+It has its own models, controllers, routes, views, and migrations.
+
+Useful for modularizing features or building reusable gems.
+
+🔍 Simple Explanation
+
+Think of a Rails app as a house. An Engine is like a room or apartment:
+
+It has its own furniture (models, controllers, views)
+
+But it is part of the larger house (Rails app)
+
+🛠 Step 1: Generate a Rails Engine
+rails plugin new blog_engine --mountable
+
+
+--mountable → creates a namespaced engine.
+
+This gives a structure similar to a mini Rails app:
+
+blog_engine/
+  app/
+    controllers/blog_engine/posts_controller.rb
+    models/blog_engine/post.rb
+    views/blog_engine/posts/index.html.erb
+  config/routes.rb
+  lib/blog_engine/engine.rb
+
+🛠 Step 2: Define Engine Routes
+
+blog_engine/config/routes.rb
+
+BlogEngine::Engine.routes.draw do
+  resources :posts
+end
+
+🛠 Step 3: Mount Engine in Main App
+
+In your main app’s config/routes.rb:
+
+Rails.application.routes.draw do
+  mount BlogEngine::Engine => "/blog"
+end
+
+
+Now, visiting /blog/posts will go through the engine’s controllers and views.
+
+🛠 Step 4: Engine Controller Example
+
+blog_engine/app/controllers/blog_engine/posts_controller.rb
+
+module BlogEngine
+  class PostsController < ApplicationController
+    def index
+      @posts = Post.all
+      render json: @posts
+    end
+  end
+end
+
+
+Namespace is required (BlogEngine::PostsController) to avoid conflicts with the main app.
+
+🔧 Advantages of Using Engines
+
+Modular Architecture – Keep large apps organized.
+
+Reusable Components – Share features across multiple apps.
+
+Independent Testing – Engines can have their own tests.
+
+Separate Migrations – Each engine can maintain its own database structure.
+
+🎯 Interview Tip
+
+Start with: “Rails Engines are mini apps that can be mounted inside a main Rails application for modularization or reusability.”
+
+Mention namespacing and mounting.
+
+Bonus: Give a real-world example, e.g., a blog, admin panel, or payment gateway as an engine.
+
+✅ Summary
+
+Rails Engine = mini Rails app inside a Rails app.
+
+Can have own models, controllers, views, routes, migrations.
+
+Mounted in the main app via mount BlogEngine::Engine => "/blog".
+
+Great for modularizing features or building reusable gems.

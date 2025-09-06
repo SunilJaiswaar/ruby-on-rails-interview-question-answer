@@ -1,0 +1,868 @@
+41. What is Test-Driven Development (TDD) and how is it applied in Rails?
+
+1. Definition
+
+TDD (Test-Driven Development) is a software development approach where you write tests before writing the actual code.
+
+The workflow is:
+
+Write a failing test (Red)
+
+Write code to pass the test (Green)
+
+Refactor code while keeping the test passing (Refactor)
+
+2. Simple Explanation
+
+Think of TDD like building with Lego blocks 🧱:
+
+You first design what the block should do (test)
+
+Then you create the block (code) to meet that design
+
+Finally, you improve the block without breaking it (refactor)
+
+Benefits:
+
+Catch bugs early
+
+Improve code quality and design
+
+Documentation through tests
+
+3. How TDD is Applied in Rails
+(A) Rails Testing Frameworks
+
+Rails comes with Minitest by default
+
+Many developers use RSpec for behavior-driven development (BDD)
+
+(B) Example Workflow with RSpec
+1. Write a Failing Test
+# spec/models/user_spec.rb
+require 'rails_helper'
+
+RSpec.describe User, type: :model do
+  it "is invalid without a name" do
+    user = User.new(name: nil)
+    expect(user).not_to be_valid
+  end
+end
+
+2. Write Minimal Code to Pass Test
+# app/models/user.rb
+class User < ApplicationRecord
+  validates :name, presence: true
+end
+
+3. Run the Test
+bundle exec rspec
+
+
+The test should pass now
+
+4. Refactor (if needed)
+
+You can improve code without breaking the test
+
+(C) Controller/Feature Tests
+# spec/requests/posts_spec.rb
+RSpec.describe "Posts", type: :request do
+  it "creates a post" do
+    post "/posts", params: { post: { title: "Hello" } }
+    expect(response).to have_http_status(302)
+  end
+end
+
+
+Ensures routes, controllers, and views work correctly
+
+4. Interview Tip
+
+Start with: “TDD is a development approach where tests are written before the actual code, ensuring correctness and better design.”
+
+Give Rails example: “In Rails, we can use RSpec or Minitest to write model, controller, and feature tests before implementing functionality.”
+
+Bonus: “Follow the Red-Green-Refactor cycle and run tests frequently to catch bugs early.”
+
+Extra: “TDD promotes maintainable, clean, and well-documented Rails applications.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+42. Explain the differences between unit, functional, and integration tests in Rails.
+
+1. Definition of Each Test Type
+Test Type	Purpose
+Unit Test	Tests a single method or model in isolation. Focuses on correctness of the smallest piece of code.
+Functional Test	Tests a controller or action, ensuring it behaves as expected (e.g., renders views, redirects, or modifies data).
+Integration Test	Tests multiple components working together, simulating real user workflows or end-to-end scenarios.
+2. Simple Explanation
+
+Think of testing like checking a car 🚗:
+
+Unit Test → Checks individual parts like the engine or brakes.
+
+Functional Test → Checks if pressing the gas pedal makes the car move correctly.
+
+Integration Test → Takes the car on a full drive to ensure engine, brakes, and steering all work together.
+
+3. How They Work in Rails
+(A) Unit Test (Model)
+# spec/models/user_spec.rb
+RSpec.describe User, type: :model do
+  it "is invalid without a name" do
+    user = User.new(name: nil)
+    expect(user).not_to be_valid
+  end
+end
+
+
+Focuses on model validations, methods, and logic
+
+Runs fast, no dependencies on controllers or views
+
+(B) Functional Test (Controller)
+# spec/controllers/posts_controller_spec.rb
+RSpec.describe PostsController, type: :controller do
+  it "redirects to login if not signed in" do
+    get :new
+    expect(response).to redirect_to(new_user_session_path)
+  end
+end
+
+
+Tests controller actions, responses, redirects, and template rendering
+
+(C) Integration Test (Feature / System Test)
+# spec/system/user_sign_in_spec.rb
+RSpec.describe "User Sign In", type: :system do
+  it "allows user to sign in" do
+    user = User.create!(email: "test@example.com", password: "password")
+    visit new_user_session_path
+    fill_in "Email", with: "test@example.com"
+    fill_in "Password", with: "password"
+    click_button "Log in"
+    expect(page).to have_content("Signed in successfully")
+  end
+end
+
+
+Simulates real user interaction across models, controllers, and views
+
+Slower but ensures end-to-end functionality
+
+4. Interview Tip
+
+Start with: “Rails has unit tests for models, functional tests for controllers, and integration tests for end-to-end workflows.”
+
+Give examples:
+
+Unit → model validations or methods
+
+Functional → controller redirects and renders
+
+Integration → user signs in, creates a post, and sees it on the homepage
+
+Bonus: “Unit tests are fastest, integration tests are slowest but most realistic.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+43. How is RSpec used in Rails testing?
+
+1. Definition
+
+RSpec is a Behavior-Driven Development (BDD) testing framework for Ruby and Rails.
+
+It allows you to write tests in a human-readable, descriptive syntax.
+
+Encourages writing tests as specifications of behavior rather than just checking correctness.
+
+2. Simple Explanation
+
+Think of RSpec like writing a story 📖 about your app:
+
+Instead of “does it work?”, you describe what it should do
+
+Example: “A user must be invalid without a name” instead of just testing validations
+
+3. How to Use RSpec in Rails
+(A) Installation
+
+Add to Gemfile:
+
+group :development, :test do
+  gem 'rspec-rails'
+end
+
+
+Install:
+
+bundle install
+rails generate rspec:install
+
+
+Creates spec/ folder with subfolders for models, controllers, etc.
+
+(B) Writing a Model Test
+# spec/models/user_spec.rb
+require 'rails_helper'
+
+RSpec.describe User, type: :model do
+  it "is invalid without a name" do
+    user = User.new(name: nil)
+    expect(user).not_to be_valid
+  end
+
+  it "is valid with a name" do
+    user = User.new(name: "Alice")
+    expect(user).to be_valid
+  end
+end
+
+(C) Writing a Controller Test
+# spec/controllers/posts_controller_spec.rb
+require 'rails_helper'
+
+RSpec.describe PostsController, type: :controller do
+  describe "GET #index" do
+    it "returns http success" do
+      get :index
+      expect(response).to have_http_status(:success)
+    end
+  end
+end
+
+(D) Writing a Feature / System Test
+# spec/system/user_sign_in_spec.rb
+require 'rails_helper'
+
+RSpec.describe "User sign in", type: :system do
+  it "signs in successfully" do
+    user = User.create!(email: "test@example.com", password: "password")
+    visit new_user_session_path
+    fill_in "Email", with: "test@example.com"
+    fill_in "Password", with: "password"
+    click_button "Log in"
+    expect(page).to have_content("Signed in successfully")
+  end
+end
+
+(E) Running Tests
+bundle exec rspec        # runs all specs
+bundle exec rspec spec/models/user_spec.rb  # runs a specific file
+
+4. Interview Tip
+
+Start with: “RSpec is a BDD framework in Rails used to write human-readable, behavior-focused tests for models, controllers, and features.”
+
+Give example: “Use expect(...).to to define expected behavior, like validations or redirects.”
+
+Bonus: “RSpec supports describe, context, and it blocks for clear structure and readability.”
+
+Extra: “Combine with Capybara for system tests to simulate user interactions.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+44. What is Capybara, and what role does it play in testing?
+
+
+1. Definition
+
+Capybara is a Ruby library that allows you to simulate how users interact with your Rails application in a browser.
+
+It is commonly used with RSpec for feature or system tests.
+
+Capybara interacts with your app like a real user: clicking links, filling forms, submitting data, and checking content.
+
+2. Simple Explanation
+
+Think of Capybara like a robot user 🤖:
+
+Instead of manually testing your app, Capybara visits pages, clicks buttons, fills fields, and verifies content automatically.
+
+Helps ensure that the entire stack (models, controllers, views, JS) works together.
+
+3. How Capybara is Used in Rails
+(A) Installation
+
+Add to Gemfile in test group:
+
+group :test do
+  gem 'capybara'
+  gem 'selenium-webdriver'  # for JS-enabled browser tests
+end
+
+
+Then:
+
+bundle install
+
+(B) Basic Feature Test
+# spec/system/user_sign_in_spec.rb
+require 'rails_helper'
+
+RSpec.describe "User Sign In", type: :system do
+  it "allows a user to sign in successfully" do
+    user = User.create!(email: "test@example.com", password: "password")
+
+    visit new_user_session_path       # navigate to login page
+    fill_in "Email", with: "test@example.com"  # fill in form fields
+    fill_in "Password", with: "password"
+    click_button "Log in"             # click a button
+
+    expect(page).to have_content("Signed in successfully")  # verify outcome
+  end
+end
+
+(C) Interacting with Elements
+
+Capybara supports:
+
+visit "/path" → navigate to URL
+
+fill_in "field", with: "value" → fill text fields
+
+click_button "Button" → click buttons
+
+click_link "Link" → click links
+
+have_content("text") → verify content
+
+find("#id") or find(".class") → locate elements
+
+(D) Testing JavaScript
+
+Use Selenium or ChromeDriver for JS-enabled pages:
+
+RSpec.describe "JS page", type: :system, js: true do
+  it "loads dynamic content" do
+    visit some_path
+    click_button "Load Data"
+    expect(page).to have_content("Data Loaded")
+  end
+end
+
+4. Interview Tip
+
+Start with: “Capybara is a Ruby library used for simulating user interactions in Rails tests, mainly for feature/system tests.”
+
+Give example: “It can visit pages, fill forms, click buttons, and check content automatically.”
+
+Bonus: “Supports JavaScript-enabled pages using drivers like Selenium or Webkit.”
+
+Extra: “Capybara ensures the app works end-to-end, combining models, controllers, views, and front-end behavior.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+45. How do you create fixtures and factories for test data in Rails?
+
+1. Definition
+Concept	Description
+Fixtures	Predefined, static data stored in YAML files (test/fixtures). Rails loads them into the database before tests run.
+Factories	Dynamically generated test data using libraries like FactoryBot. Allows flexible and reusable objects with different attributes.
+2. Simple Explanation
+
+Think of fixtures vs factories like pre-made cookies vs baking cookies on demand 🍪:
+
+Fixtures → You have a fixed cookie ready in a jar (static data).
+
+Factories → You can make a fresh cookie anytime with custom ingredients (dynamic and flexible).
+
+3. How to Use Fixtures
+(A) Create a Fixture File
+# test/fixtures/users.yml
+alice:
+  name: Alice
+  email: alice@example.com
+
+bob:
+  name: Bob
+  email: bob@example.com
+
+(B) Use Fixtures in Tests
+# test/models/user_test.rb
+require "test_helper"
+
+class UserTest < ActiveSupport::TestCase
+  test "user name must be present" do
+    user = users(:alice)  # reference fixture
+    assert user.name.present?
+  end
+end
+
+
+Fixtures are loaded automatically by Rails in test database
+
+4. How to Use Factories (FactoryBot)
+(A) Installation
+
+Add to Gemfile in test/development group:
+
+group :development, :test do
+  gem 'factory_bot_rails'
+end
+
+
+Then:
+
+bundle install
+
+(B) Define a Factory
+# spec/factories/users.rb
+FactoryBot.define do
+  factory :user do
+    name { "Alice" }
+    email { "alice@example.com" }
+  end
+end
+
+(C) Use Factories in Tests
+# spec/models/user_spec.rb
+require 'rails_helper'
+
+RSpec.describe User, type: :model do
+  it "is valid with valid attributes" do
+    user = FactoryBot.build(:user)
+    expect(user).to be_valid
+  end
+
+  it "can create multiple users" do
+    user1 = FactoryBot.create(:user, name: "Bob")
+    user2 = FactoryBot.create(:user, name: "Charlie")
+    expect(User.count).to eq(2)
+  end
+end
+
+
+build → instantiate without saving
+
+create → instantiate and save to DB
+
+5. Interview Tip
+
+Start with: “Fixtures are static YAML-based test data, while factories (FactoryBot) generate dynamic, flexible test data.”
+
+Mention usage:
+
+Fixtures → simple, fast, auto-loaded
+
+Factories → flexible, can create variations for edge cases
+
+Bonus: “Factories are preferred for complex tests, especially when associations and unique attributes are needed.”
+
+Example: “FactoryBot.create(:user, email: 'test@example.com') allows creating multiple users with different attributes dynamically.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+46. What is a test runner, and which ones are commonly used in Rails?
+
+1. Definition
+
+A test runner is a tool that executes your tests, reports results, and shows which tests pass or fail.
+
+It helps automate running all tests and can be integrated into CI/CD pipelines.
+
+Provides features like formatting output, running specific tests, and parallel execution.
+
+2. Simple Explanation
+
+Think of a test runner like a chef tasting dishes 🍲:
+
+The chef (test runner) goes through each dish (test), checks if it’s correct (pass/fail), and reports the result.
+
+Saves time compared to checking each dish manually.
+
+3. Common Test Runners in Rails
+(A) Minitest
+
+Comes built-in with Rails
+
+Run tests using:
+
+rails test                # runs all tests
+rails test test/models/user_test.rb  # runs specific test file
+
+(B) RSpec
+
+Popular BDD testing framework
+
+Run tests using:
+
+bundle exec rspec          # runs all specs
+bundle exec rspec spec/models/user_spec.rb  # runs a specific spec
+
+(C) Guard
+
+Automatically runs tests when files change
+
+Gem: gem 'guard-rspec' or gem 'guard-minitest'
+
+bundle exec guard
+
+(D) CI/CD Integration
+
+Test runners integrate with tools like CircleCI, GitHub Actions, or Travis CI
+
+Automatically run tests on push or pull requests
+
+4. Interview Tip
+
+Start with: “A test runner executes tests, shows which pass/fail, and automates the testing process in Rails.”
+
+Mention Rails defaults: “Minitest comes built-in; RSpec is popular for BDD.”
+
+Bonus: “Test runners like Guard can automatically re-run tests on file changes, improving development speed.”
+
+Extra: “Test runners are essential for CI/CD pipelines to ensure code quality.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+47. How do you run a specific test file or test case in Rails?
+
+1. Definition
+
+In Rails, you can run a specific test file or even a single test case instead of running the entire test suite.
+
+This is useful for faster feedback when working on a particular feature.
+
+2. Simple Explanation
+
+Think of it like tasting just one dish 🍲 instead of the whole menu:
+
+You only check the part you’re currently working on.
+
+Saves time and isolates issues more easily.
+
+3. How to Run Specific Tests
+(A) Using Minitest (default Rails)
+
+Run a specific test file:
+
+rails test test/models/user_test.rb
+
+
+Run a specific test case:
+
+rails test test/models/user_test.rb:10
+
+
+:10 → line number where the test method starts
+
+Example in user_test.rb:
+
+test "user must have a name" do
+  # line 10
+end
+
+(B) Using RSpec
+
+Run a specific spec file:
+
+bundle exec rspec spec/models/user_spec.rb
+
+
+Run a specific example (test) by line number:
+
+bundle exec rspec spec/models/user_spec.rb:15
+
+
+Use :15 → line where the it block starts
+
+(C) Using Tags in RSpec
+
+Tag tests for selective runs:
+
+# spec/models/user_spec.rb
+RSpec.describe User, type: :model do
+  it "is valid with name", :focus do
+    user = User.new(name: "Alice")
+    expect(user).to be_valid
+  end
+end
+
+
+Run only focused tests:
+
+bundle exec rspec --tag focus
+
+4. Interview Tip
+
+Start with: “You can run a specific test file or even a single test case using line numbers in both Minitest and RSpec.”
+
+Give examples:
+
+Minitest → rails test test/models/user_test.rb:10
+
+RSpec → bundle exec rspec spec/models/user_spec.rb:15
+
+Bonus: “RSpec allows tagging tests for selective execution using :focus or custom tags.”
+
+Extra: “Running specific tests is useful for faster feedback during development or debugging.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+48. Describe the purpose of Mocks and Stubs in testing.
+
+1. Definition
+Concept	Description
+Stub	A stub is a fake object or method that returns predefined data, allowing you to isolate the code being tested. It does not check interactions.
+Mock	A mock is like a stub but also verifies that certain methods are called with specific arguments. Used to test interactions and behavior.
+2. Simple Explanation
+
+Think of it like faking ingredients in a recipe 🍳:
+
+Stub → You use pre-prepared ingredients so the dish can be made without worrying about sourcing them (isolates external dependencies).
+
+Mock → You also check that the chef actually used the ingredient in the right way (verifies behavior).
+
+3. How They Work in Rails (RSpec)
+(A) Using a Stub
+user = double("User")
+allow(user).to receive(:admin?).and_return(true)
+
+expect(user.admin?).to eq(true)
+
+
+double("User") → creates a fake object
+
+allow(...).to receive(...) → defines what the method returns
+
+Useful for unit testing without hitting the database
+
+(B) Using a Mock
+mailer = double("Mailer")
+expect(mailer).to receive(:send_email).with("hello@example.com")
+
+mailer.send_email("hello@example.com")
+
+
+Verifies that send_email is called with the correct argument
+
+If the method is not called, the test fails
+
+(C) Real Rails Example
+class NotificationService
+  def self.notify(user)
+    Mailer.send_email(user.email)
+  end
+end
+
+# Test
+describe NotificationService do
+  it "sends an email" do
+    mailer = double("Mailer")
+    expect(Mailer).to receive(:send_email).with("test@example.com")
+    NotificationService.notify(OpenStruct.new(email: "test@example.com"))
+  end
+end
+
+
+We don’t actually send an email; we just test interaction
+
+4. Interview Tip
+
+Start with: “Stubs provide predefined return values to isolate code; mocks verify that certain methods are called with expected arguments.”
+
+Give examples:
+
+Stub → fakes a method return
+
+Mock → checks interactions
+
+Bonus: “Use mocks/stubs in unit tests to isolate external services, APIs, or slow operations like sending emails or hitting databases.”
+
+Extra: “RSpec provides double, allow, and expect(...).to receive(...) for mocks and stubs.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+49. How do you test a Rails API?
+
+1. Definition
+
+API testing in Rails involves verifying that your RESTful endpoints work as expected, returning correct HTTP responses, JSON data, and status codes.
+
+Ensures the API handles requests, validations, and error cases correctly.
+
+2. Simple Explanation
+
+Think of API testing like checking a vending machine 🥤:
+
+You insert a request (money/select a drink)
+
+Check if it returns the correct response (drink + status)
+
+Make sure invalid requests (wrong money/selection) are handled properly
+
+3. How to Test Rails APIs
+(A) Using RSpec Request Specs
+
+Request specs test controllers and routes end-to-end without a browser.
+
+Example: Testing POST /users
+# spec/requests/users_spec.rb
+require 'rails_helper'
+
+RSpec.describe "Users API", type: :request do
+  describe "POST /users" do
+    let(:valid_params) { { user: { name: "Alice", email: "alice@example.com" } } }
+
+    it "creates a new user" do
+      post "/users", params: valid_params
+      expect(response).to have_http_status(:created)
+      json = JSON.parse(response.body)
+      expect(json["name"]).to eq("Alice")
+    end
+
+    it "returns errors for invalid data" do
+      post "/users", params: { user: { name: "" } }
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json["errors"]).to include("Name can't be blank")
+    end
+  end
+end
+
+(B) Using rails-controller-testing (Optional)
+
+For more controller-focused tests:
+
+post :create, params: { user: { name: "Alice" } }, as: :json
+expect(response).to have_http_status(:created)
+
+(C) Testing Headers & Authentication
+
+APIs often use tokens or headers:
+
+get "/profile", headers: { "Authorization" => "Bearer #{token}" }
+expect(response).to have_http_status(:ok)
+
+(D) Tools for API Testing
+
+RSpec + Rails → request specs, controller specs
+
+Postman / curl → manual API testing
+
+VCR → record external API responses for tests
+
+4. Interview Tip
+
+Start with: “Testing a Rails API ensures endpoints return correct responses, status codes, and JSON data.”
+
+Mention approach:
+
+Use RSpec request specs for end-to-end tests
+
+Test success and failure scenarios
+
+Include headers, authentication, and edge cases
+
+Example: “post '/users', params: { user: { name: 'Alice' } } tests user creation API.”
+
+Bonus: “Always parse response.body as JSON to validate returned data.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+50. What are system tests and how do you implement them in Rails?
+
+1. Definition
+
+System tests in Rails are end-to-end tests that simulate a real user interacting with the application through a browser.
+
+They combine models, controllers, views, JavaScript, and front-end behavior.
+
+Introduced in Rails 5.1+, they use Capybara and a browser driver like Selenium or ChromeDriver.
+
+2. Simple Explanation
+
+Think of system tests like a user actually using your app 🖱️:
+
+Visit pages, fill out forms, click buttons, and verify content.
+
+Ensures everything works together, not just individual units.
+
+3. How to Implement System Tests in Rails
+(A) Generate a System Test
+rails generate system_test users
+
+
+Creates test/system/users_test.rb (Minitest) or spec/system/users_spec.rb for RSpec
+
+(B) Example Using Minitest
+# test/system/users_test.rb
+require "application_system_test_case"
+
+class UsersTest < ApplicationSystemTestCase
+  test "user can sign in" do
+    User.create!(email: "alice@example.com", password: "password")
+
+    visit new_user_session_path
+    fill_in "Email", with: "alice@example.com"
+    fill_in "Password", with: "password"
+    click_on "Log in"
+
+    assert_text "Signed in successfully"
+  end
+end
+
+(C) Example Using RSpec + Capybara
+# spec/system/user_sign_in_spec.rb
+require 'rails_helper'
+
+RSpec.describe "User Sign In", type: :system do
+  it "signs in successfully" do
+    user = User.create!(email: "alice@example.com", password: "password")
+
+    visit new_user_session_path
+    fill_in "Email", with: user.email
+    fill_in "Password", with: user.password
+    click_button "Log in"
+
+    expect(page).to have_content("Signed in successfully")
+  end
+end
+
+(D) Using JavaScript
+
+Enable JS driver:
+
+RSpec.describe "User Sign In", type: :system, js: true do
+  it "loads dynamic content" do
+    visit some_path
+    click_button "Load Data"
+    expect(page).to have_content("Data Loaded")
+  end
+end
+
+
+Requires Selenium, ChromeDriver, or headless Chrome
+
+(E) Advantages
+
+Tests the full stack
+
+Simulates real user behavior
+
+Detects front-end and JavaScript issues
+
+4. Interview Tip
+
+Start with: “System tests in Rails are end-to-end tests that simulate a real user interacting with the app using a browser.”
+
+Mention tools: “Implemented using Capybara and Selenium/ChromeDriver.”
+
+Give example: “Visit pages, fill forms, click buttons, and assert page content or behavior.”
+
+Bonus: “Rails system tests are slower than unit tests but essential for ensuring complete app functionality.”

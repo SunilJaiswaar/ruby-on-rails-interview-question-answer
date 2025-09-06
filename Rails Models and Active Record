@@ -1,0 +1,663 @@
+21. What is Active Record, and how does it work?
+
+1. Definition
+
+Active Record is the ORM (Object-Relational Mapping) layer in Rails.
+
+It connects Ruby classes (models) to database tables.
+
+It allows you to interact with the database using Ruby code instead of SQL.
+
+2. Simple Explanation
+
+Think of Active Record as a translator 🗣️:
+
+You speak Ruby → Active Record converts it to SQL.
+
+The database speaks SQL → Active Record converts it to Ruby objects.
+
+It follows the MVC pattern, so the model in Rails is basically an Active Record class.
+
+3. How it works in Rails
+(A) Define a model
+class Post < ApplicationRecord
+end
+
+
+Rails automatically maps this to a table named posts.
+
+(B) CRUD operations using Active Record
+
+Create
+
+post = Post.new(title: "Hello", body: "World")
+post.save
+# or
+Post.create(title: "Hello", body: "World")
+
+
+Read
+
+Post.all           # get all posts
+Post.find(1)       # get post with id = 1
+Post.where(title: "Hello")  # get posts with title = Hello
+
+
+Update
+
+post = Post.find(1)
+post.update(title: "Updated Title")
+
+
+Delete
+
+post = Post.find(1)
+post.destroy
+
+4. Interview Tip
+
+Start with: “Active Record is Rails’ ORM that maps models to database tables and allows us to perform CRUD operations using Ruby code.”
+
+Mention conventions: “Table names are plural, model names are singular. Primary key defaults to id.”
+
+Bonus: “Active Record also supports validations, associations, scopes, callbacks, and transactions.”
+
+Example: “Post.find(1) returns a Ruby object representing the row with id = 1.”
+
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+22. How do you create a new Active Record model?
+
+1. Definition
+
+An Active Record model is a Ruby class that represents a table in the database.
+
+It allows you to interact with the database using Ruby code (CRUD operations).
+
+2. Simple Explanation
+
+Think of a model as a blueprint 🏗️ for a table in your database:
+
+The class defines what kind of data each row will have.
+
+Rails automatically maps it to a table using naming conventions.
+
+3. How to Create a Model in Rails
+(A) Using Rails generator
+rails generate model Post title:string body:text
+
+
+This does multiple things:
+
+Creates a model file: app/models/post.rb
+
+Creates a database migration: db/migrate/TIMESTAMP_create_posts.rb
+
+Adds columns title (string) and body (text) to the table
+
+(B) Migrate the database
+rails db:migrate
+
+
+Creates the posts table in the database with the specified columns.
+
+(C) Model file (app/models/post.rb)
+class Post < ApplicationRecord
+  # Validations, associations, scopes, etc. go here
+end
+
+(D) Using the model
+# Create
+Post.create(title: "Hello", body: "World")
+
+# Read
+Post.all
+Post.find(1)
+
+# Update
+post = Post.find(1)
+post.update(title: "Updated Title")
+
+# Delete
+post.destroy
+
+4. Interview Tip
+
+Start with: “We use rails generate model ModelName column:type ... to create an Active Record model.”
+
+Mention migration: “The generator creates a migration to set up the database table, which we run with rails db:migrate.”
+
+Bonus: “Models can also have validations, associations, and scopes to manage data efficiently.”
+
+Edge point: “Rails naming conventions map Post model to posts table automatically.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+23. Explain migrations in Rails and their role.
+
+1. Definition
+
+A migration in Rails is a Ruby file that defines changes to the database schema.
+
+It allows you to create, modify, or delete tables and columns in a structured way.
+
+Think of it as version control for your database.
+
+2. Simple Explanation
+
+Imagine your database as a building 🏢:
+
+Migration is the blueprint or renovation plan.
+
+You can add new rooms (tables), change a wall (column type), or remove old furniture (drop columns) — all in an organized, reversible way.
+
+3. How Migrations Work in Rails
+(A) Generate a migration
+rails generate migration AddPublishedToPosts published:boolean
+
+
+Creates a file in db/migrate/TIMESTAMP_add_published_to_posts.rb
+
+(B) Example migration file
+class AddPublishedToPosts < ActiveRecord::Migration[7.0]
+  def change
+    add_column :posts, :published, :boolean, default: false
+  end
+end
+
+(C) Run the migration
+rails db:migrate
+
+
+Updates the database schema.
+
+Rails keeps track of applied migrations in the schema_migrations table.
+
+(D) Rollback a migration
+rails db:rollback
+
+
+Reverts the last migration.
+
+4. Common Migration Methods
+Method	Purpose
+create_table	Create a new table
+add_column	Add a new column to a table
+remove_column	Remove a column
+rename_column	Rename a column
+change_column	Change the column type
+drop_table	Delete a table
+5. Interview Tip
+
+Start with: “Migrations in Rails are Ruby files that manage changes to the database schema.”
+
+Mention advantages: “They make schema changes version-controlled, reversible, and shareable across teams.”
+
+Example: “To add a published column to posts, we generate a migration with add_column :posts, :published, :boolean.”
+
+Bonus: “Rails automatically keeps track of which migrations have been applied using schema_migrations.”
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+24. What are validations in a Rails model, and why are they important?
+
+1. Definition
+
+Validations in Rails are rules you define in a model to ensure data integrity before saving it to the database.
+
+They prevent invalid or incomplete data from being saved.
+
+2. Simple Explanation
+
+Think of validations as a bouncer at a club 🚪:
+
+Only let in guests (data) who meet certain rules.
+
+For example: must have a name, email must be unique, age must be above 18.
+
+Without validations, bad data could corrupt your database.
+
+3. Common Validations in Rails
+Validation	Purpose	Example
+presence	Ensures attribute is not empty	validates :name, presence: true
+uniqueness	Ensures attribute is unique	validates :email, uniqueness: true
+length	Checks the length of a string	validates :password, length: { minimum: 6 }
+numericality	Ensures attribute is a number	validates :age, numericality: { greater_than: 18 }
+format	Checks format using regex	validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }
+inclusion	Ensures value is in a list	validates :role, inclusion: { in: %w[admin user guest] }
+4. Example in Rails Model
+class User < ApplicationRecord
+  validates :name, presence: true
+  validates :email, presence: true, uniqueness: true
+  validates :password, length: { minimum: 6 }
+end
+
+Usage
+user = User.new(name: "", email: "test@example.com", password: "123")
+user.valid?    # => false
+user.errors.full_messages
+# => ["Name can't be blank", "Password is too short (minimum is 6 characters)"]
+
+5. Interview Tip
+
+Start with: “Validations in Rails ensure that only valid data is saved in the database.”
+
+Mention benefits: “They prevent invalid input, maintain data integrity, and reduce errors in the app.”
+
+Give example: “validates :email, presence: true, uniqueness: true ensures every user has a unique email.”
+
+Bonus: “You can also create custom validations for complex rules using validate :method_name.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+25. How do you establish associations between Rails models (e.g., has_many, belongs_to)?
+
+1. Definition
+
+Associations in Rails define relationships between models.
+
+They let you connect tables logically and query related data easily.
+
+2. Simple Explanation
+
+Think of it like a family tree 👪:
+
+belongs_to → “This child belongs to a parent.”
+
+has_many → “This parent has many children.”
+
+has_one → “This person has one spouse.”
+
+has_and_belongs_to_many → “Many-to-many relationship (students ↔ courses).”
+
+3. Common Association Types
+Association	Meaning	Example
+belongs_to	Model has a single parent	Comment belongs_to :post
+has_many	Model has multiple children	Post has_many :comments
+has_one	Model has only one associated record	User has_one :profile
+has_and_belongs_to_many	Many-to-many without join model	Student has_and_belongs_to_many :courses
+has_many :through	Many-to-many with join model	Doctor has_many :patients, through: :appointments
+4. Example in Rails
+Models
+class Post < ApplicationRecord
+  has_many :comments, dependent: :destroy
+end
+
+class Comment < ApplicationRecord
+  belongs_to :post
+end
+
+Usage
+post = Post.find(1)
+post.comments.create(body: "Great post!")   # Add a comment to this post
+
+comment = Comment.find(1)
+comment.post   # Get the post this comment belongs to
+
+
+dependent: :destroy → deletes associated comments when a post is deleted.
+
+5. Interview Tip
+
+Start with: “Associations define relationships between models so that related data can be accessed easily.”
+
+Mention common pairs: has_many ↔ belongs_to, has_one ↔ belongs_to.
+
+Give example: “A Post has_many :comments and a Comment belongs_to :post.”
+
+Bonus: “Use dependent: :destroy to remove dependent records automatically.”
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+26. Explain the concept of callbacks in a model.
+
+
+1. Definition
+
+Callbacks in Rails are methods that get called at certain points of an object’s lifecycle, such as before saving, after updating, or before destroying a record.
+
+They allow you to hook into the model’s lifecycle to run custom logic automatically.
+
+2. Simple Explanation
+
+Think of it like a personal assistant 🧑‍💼:
+
+You tell them: “Before I leave the house, remind me to lock the door.”
+
+Rails callbacks automatically run your code at specific events: before/after create, update, save, destroy, etc.
+
+3. Common Callbacks
+Callback	When it runs
+before_validation	Before validations run
+after_validation	After validations run
+before_save	Before saving (create or update)
+around_save	Wraps around save
+after_save	After saving
+before_create	Before creating a new record
+after_create	After creating a new record
+before_update	Before updating a record
+after_update	After updating a record
+before_destroy	Before deleting a record
+after_destroy	After deleting a record
+4. Example in Rails Model
+class User < ApplicationRecord
+  before_save :normalize_name
+  after_create :send_welcome_email
+
+  private
+
+  def normalize_name
+    self.name = name.strip.titleize
+  end
+
+  def send_welcome_email
+    UserMailer.welcome_email(self).deliver_later
+  end
+end
+
+
+normalize_name → ensures the name is formatted before saving.
+
+send_welcome_email → sends an email automatically after the user is created.
+
+5. Interview Tip
+
+Start with: “Callbacks allow you to run code automatically at certain points in a model’s lifecycle, like before save or after create.”
+
+Mention use cases: “Common uses include formatting data, sending emails, or logging changes.”
+
+Bonus: “Be careful not to overuse callbacks; complex logic may be better in service objects for maintainability.”
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+27. How are queries built using Active Record?
+
+1. Definition
+
+Active Record allows you to build queries in Ruby instead of raw SQL.
+
+You can fetch, filter, sort, and manipulate data using chained methods.
+
+Rails converts these Ruby methods into SQL under the hood.
+
+2. Simple Explanation
+
+Think of Active Record queries as a smart librarian 📚:
+
+You ask: “Give me all books by J.K. Rowling published after 2000, ordered by title.”
+
+Librarian translates it into SQL and gives you the results as Ruby objects.
+
+No need to write SQL manually; it’s Ruby-friendly and safe.
+
+3. Common Query Methods
+Method	Purpose
+all	Get all records
+find(id)	Find record by ID
+where	Filter records with conditions
+order	Sort records
+limit	Limit the number of records
+pluck	Get specific columns only
+joins	Join tables
+includes	Eager load associations
+group / having	Group and filter aggregates
+distinct	Remove duplicates
+4. Examples in Rails
+(A) Basic Queries
+# All posts
+Post.all
+
+# Find a specific post
+Post.find(1)
+
+# Filter posts
+Post.where(published: true)
+
+# Filter with multiple conditions
+Post.where(published: true, category: "Tech")
+
+(B) Chaining Queries
+Post.where(published: true)
+    .order(created_at: :desc)
+    .limit(5)
+
+(C) Selecting Specific Columns
+Post.where(published: true).pluck(:title, :id)
+
+(D) Joins and Associations
+# Get comments for posts in category "Tech"
+Comment.joins(:post).where(posts: { category: "Tech" })
+
+5. Interview Tip
+
+Start with: “Active Record allows us to build database queries in Ruby instead of SQL, returning model objects.”
+
+Mention chaining: “Queries can be chained to filter, sort, and limit results.”
+
+Give example: “Post.where(published: true).order(created_at: :desc).limit(5) returns the 5 latest published posts.”
+
+Bonus: “Use includes to prevent N+1 queries when loading associations.”
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+28. What is the N+1 query problem, and how do you solve it?
+
+
+1. Definition
+
+The N+1 query problem occurs when an application executes one query to fetch parent records and then one query per parent to fetch associated child records.
+
+This leads to N+1 total queries instead of 1 or 2, causing performance issues.
+
+2. Simple Explanation
+
+Think of it like visiting a library 📚:
+
+You want all books and their authors.
+
+N+1 happens if:
+
+First you fetch all books (1 query).
+
+Then for each book, you fetch its author separately (N queries).
+
+If there are 100 books → 101 queries! 😱
+
+3. Example in Rails
+Problem Example (N+1)
+posts = Post.all
+posts.each do |post|
+  puts post.author.name   # each access triggers a separate query
+end
+
+
+Post.all → 1 query
+
+post.author for each post → N queries
+
+Total: N+1 queries
+
+Solution: Eager Loading
+
+Use includes to load associations in one go:
+
+posts = Post.includes(:author).all
+posts.each do |post|
+  puts post.author.name   # no extra queries
+end
+
+
+Post.includes(:author) generates two queries:
+
+Fetch all posts
+
+Fetch all authors for those posts
+
+Reduces N+1 problem from N+1 → 2 queries
+
+Other Techniques
+
+joins → fetch in a single query if you don’t need full objects
+
+Post.joins(:author).select("posts.*, authors.name as author_name")
+
+
+preload → similar to includes but forces separate queries
+
+4. Interview Tip
+
+Start with: “The N+1 query problem occurs when Rails loads a parent record and then makes one query per child record, leading to inefficient database calls.”
+
+Give example: “Fetching posts and authors without eager loading causes N+1 queries.”
+
+Solution: “Use includes or preload to eager load associations and reduce the number of queries.”
+
+Bonus: “Always check with bullet gem in development to catch N+1 queries automatically.”
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+29. How do you manage database transactions in Rails?
+
+1. Definition
+
+A database transaction in Rails is a block of operations that are executed as a single unit.
+
+Either all operations succeed (commit) or all fail (rollback).
+
+Ensures data integrity in case of errors.
+
+2. Simple Explanation
+
+Think of a transaction like transferring money 💰 between accounts:
+
+You debit $100 from Account A and credit $100 to Account B.
+
+If either operation fails, the transaction rolls back, so no money is lost.
+
+3. Using Transactions in Rails
+(A) Basic Transaction
+ActiveRecord::Base.transaction do
+  user = User.create!(name: "Alice")
+  post = Post.create!(title: "Hello", user_id: user.id)
+end
+
+
+create! raises an exception if validation fails.
+
+If any operation inside the block fails, all changes are rolled back.
+
+(B) Handling Exceptions
+begin
+  ActiveRecord::Base.transaction do
+    user = User.create!(name: "Alice")
+    post = Post.create!(title: "Hello", user_id: user.id)
+  end
+rescue ActiveRecord::RecordInvalid => e
+  puts "Transaction failed: #{e.message}"
+end
+
+(C) Nested Transactions
+ActiveRecord::Base.transaction do
+  user = User.create!(name: "Alice")
+  Post.transaction(requires_new: true) do
+    Post.create!(title: "Nested Post", user_id: user.id)
+  end
+end
+
+
+Nested transactions can be rolled back independently using requires_new: true.
+
+4. Interview Tip
+
+Start with: “Transactions in Rails ensure a group of database operations either all succeed or all fail, maintaining data integrity.”
+
+Give example: “Creating a user and their first post should be in a transaction to avoid partial saves.”
+
+Bonus: “Use ActiveRecord::Base.transaction with create! or update! to raise exceptions on validation failure.”
+
+Extra: Mention nested transactions and requires_new as a deeper discussion point.
+
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+30 . What is polymorphic association in Rails?
+
+1. Definition
+
+A polymorphic association allows a model to belong to more than one other model using a single association.
+
+It’s useful when multiple models need to share the same kind of relationship.
+
+2. Simple Explanation
+
+Think of it like comments on a website 💬:
+
+Both posts and photos can have comments.
+
+Instead of creating separate post_comments and photo_comments tables, we use a single comments table.
+
+Rails keeps track of which model a comment belongs to using commentable_type and commentable_id.
+
+3. How to Set Up Polymorphic Associations
+(A) Migration
+rails generate model Comment body:text commentable:references{polymorphic}
+rails db:migrate
+
+
+Creates columns: commentable_type (string) and commentable_id (integer)
+
+(B) Models
+class Comment < ApplicationRecord
+  belongs_to :commentable, polymorphic: true
+end
+
+class Post < ApplicationRecord
+  has_many :comments, as: :commentable
+end
+
+class Photo < ApplicationRecord
+  has_many :comments, as: :commentable
+end
+
+(C) Usage
+post = Post.create(title: "Rails Tips")
+photo = Photo.create(title: "Sunset")
+
+# Add comments
+post.comments.create(body: "Great post!")
+photo.comments.create(body: "Nice photo!")
+
+# Access commentable
+comment = Comment.first
+comment.commentable  # returns the Post or Photo object
+
+4. Interview Tip
+
+Start with: “Polymorphic associations allow a single model to belong to multiple other models through one association.”
+
+Example: “Comments can belong to posts or photos using commentable_type and commentable_id.”
+
+Bonus: “Always include as: :association_name on the parent model and polymorphic: true on the child model.”
+
+Extra: Mention that polymorphic associations can be combined with has_many :through for more complex setups.
+
+
